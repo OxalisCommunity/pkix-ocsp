@@ -7,16 +7,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up JDK 11
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '11'
+          java-version: '17'
           server-id: central
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: GPG_PASSPHRASE
+      - name: Verify release tag matches Java baseline
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          # 2.x is built and released on Java 11, 3.x on Java 17.
+          TAG_MAJOR="${TAG_NAME#v}"; TAG_MAJOR="${TAG_MAJOR%%.*}"
+          case "$TAG_MAJOR" in
+            2) EXPECTED_JAVA=11 ;;
+            3) EXPECTED_JAVA=17 ;;
+            *) echo "::error::Unsupported release tag '$TAG_NAME'"; exit 1 ;;
+          esac
+          POM_JAVA=$(mvn -B -q --no-transfer-progress help:evaluate -Dexpression=java.version -DforceStdout)
+          POM_VERSION=$(mvn -B -q --no-transfer-progress help:evaluate -Dexpression=project.version -DforceStdout)
+          if [ "$POM_JAVA" != "$EXPECTED_JAVA" ]; then
+            echo "::error::Tag '$TAG_NAME' expects Java $EXPECTED_JAVA but pom.xml has java.version=$POM_JAVA (release created from the wrong branch?)"
+            exit 1
+          fi
+          case "$POM_VERSION" in
+            "$TAG_MAJOR".*) ;;
+            *) echo "::error::Tag '$TAG_NAME' does not match pom.xml version '$POM_VERSION'"; exit 1 ;;
+          esac
       - name: Publish to the Maven Central Repository
         run: mvn --batch-mode deploy -P release-sign-artifacts
         env:
