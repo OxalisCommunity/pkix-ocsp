@@ -6,6 +6,13 @@
 
 
 
+## Supported versions
+
+| Version | Java | Branch        | Status                                    |
+|---------|------|---------------|-------------------------------------------|
+| 3.x     | 17+  | `master`      | Active development                        |
+| 2.x     | 11+  | `support/2.x` | Maintenance (bug and security fixes only) |
+
 ## Getting started
 
 Include dependency in your pom.xml:
