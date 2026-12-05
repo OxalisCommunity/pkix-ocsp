@@ -28,10 +28,10 @@ jobs:
             3) EXPECTED_JAVA=17 ;;
             *) echo "::error::Unsupported release tag '$TAG_NAME'"; exit 1 ;;
           esac
-          POM_JAVA=$(mvn -B -q --no-transfer-progress help:evaluate -Dexpression=java.version -DforceStdout)
+          POM_TARGET=$(mvn -B -q --no-transfer-progress help:evaluate -Dexpression=maven.compiler.target -DforceStdout)
           POM_VERSION=$(mvn -B -q --no-transfer-progress help:evaluate -Dexpression=project.version -DforceStdout)
-          if [ "$POM_JAVA" != "$EXPECTED_JAVA" ]; then
-            echo "::error::Tag '$TAG_NAME' expects Java $EXPECTED_JAVA but pom.xml has java.version=$POM_JAVA (release created from the wrong branch?)"
+          if [ "$POM_TARGET" != "$EXPECTED_JAVA" ]; then
+            echo "::error::Tag '$TAG_NAME' expects Java $EXPECTED_JAVA but pom.xml has maven.compiler.target=$POM_TARGET (release created from the wrong branch?)"
             exit 1
           fi
           case "$POM_VERSION" in
